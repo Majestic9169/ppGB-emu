@@ -41,16 +41,16 @@ MMU::MMU(Opts *opts_, bool is_test)
     header_information();
   }
 
-  // std::ifstream boot_rom_file{"./roms/dmg_boot.bin", std::ios::binary};
-  // if (!boot_rom_file.good()) {
-  //   std::cerr << RED << "[!] Error loading BOOT_ROM_FILE\n" << COLOR_RESET;
-  //   exit(2);
-  // }
-  // boot_rom_file.read(reinterpret_cast<char *>(ROM.data()), 0x100);
-  // if (cli_opts->debug_enabled()) {
-  //   std::cout << GRN << "[+] BOOT_ROM successfully loaded\n" << COLOR_RESET;
-  //   header_information();
-  // }
+  std::ifstream boot_rom_file{"./roms/dmg_boot.bin", std::ios::binary};
+  if (!boot_rom_file.good()) {
+    std::cerr << RED << "[!] Error loading BOOT_ROM_FILE\n" << COLOR_RESET;
+    exit(2);
+  }
+  boot_rom_file.read(reinterpret_cast<char *>(ROM.data()), 0x100);
+  if (cli_opts->debug_enabled()) {
+    std::cout << GRN << "[+] BOOT_ROM successfully loaded\n" << COLOR_RESET;
+    header_information();
+  }
 
   // init OAM
   OAM.reserve(40);
@@ -59,14 +59,14 @@ MMU::MMU(Opts *opts_, bool is_test)
   }
 
   // init hardware registers
-  ROM[0xFF0F] = 0xe1; // IF
-  ROM[0xFF40] = 0x91; // LCDC
-  ROM[0xFF41] = 0x85; // STAT
-  ROM[0xFF47] = 0xfc; // BGP
-  ROM[0xFF48] = 0xff; // OBP0
-  ROM[0xFF49] = 0xff; // OBP1
-  ROM[0xFF50] = 0x01; // disable boot rom
-  ROM[0xFFFF] = 0x00; // IE
+  // ROM[0xFF0F] = 0xe1; // IF
+  // ROM[0xFF40] = 0x91; // LCDC
+  // ROM[0xFF41] = 0x85; // STAT
+  // ROM[0xFF47] = 0xfc; // BGP
+  // ROM[0xFF48] = 0xff; // OBP0
+  // ROM[0xFF49] = 0xff; // OBP1
+  // ROM[0xFF50] = 0x01; // disable boot rom
+  // ROM[0xFFFF] = 0x00; // IE
 }
 
 // TODO: clean up with util function
