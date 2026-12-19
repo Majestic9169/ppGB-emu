@@ -157,7 +157,7 @@ void PPU::ppu_step() {
       ticks = 0;
       ly++;
       // wait 10 more rows before moving to next frame
-      if (ly == 153) {
+      if (ly == 154) {
         ly = 0;
         mmu->stat.SetPPUMode(2);
         // reset window line counter
