@@ -131,8 +131,8 @@ public:
 // 3, 2, 1, 0 - which button
 class JOYP_REG {
   uint8_t &ff00_ref;
-  uint8_t dpad_ref{};
-  uint8_t butt_ref{}; // haha
+  uint8_t dpad_ref{0xFF};
+  uint8_t butt_ref{0xFF}; // haha
   bool getBit(int bit_no) const;
   void setBit(uint8_t &ref, int bit_no);
   void clearBit(uint8_t &ref, int bit_no);
