@@ -148,25 +148,23 @@ void PPU::ppu_step() {
         // reset window line counter
         pixel_fifo.window_line = 0;
         ppu_state = MODE2_OAM_SCAN;
-        mmu->interrupt_flag.ResetVBLANK();
       }
     }
     break;
   }
 
   // set ly==lyc
-  if (ppu_state != MODE3_PIXEL_TRANSFER && ly == mmu->lyc()) {
+  if (ly == mmu->lyc()) {
     mmu->stat.SetLYEqualLYC();
   } else {
     mmu->stat.ResetLYEqualLYC();
   }
 
   // req stat if needed
-  if (mmu->stat.getStatline()) {
+  bool statline{mmu->stat.getStatline()};
+  if (statline && !prev_statline)
     mmu->interrupt_flag.ReqLCD();
-  } else {
-    mmu->interrupt_flag.ResetLCD();
-  }
+  prev_statline = statline;
 }
 
 void PPU::Update() { SDL_UpdateWindowSurface(SDLWindow); }

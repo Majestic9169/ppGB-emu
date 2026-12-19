@@ -49,6 +49,8 @@ private:
 
   void SetPixel(Uint32 color);
 
+  bool prev_statline{false};
+
 public:
   // TODO: add checks to make sure SDL is initted
   // TODO: add proper clang-format file

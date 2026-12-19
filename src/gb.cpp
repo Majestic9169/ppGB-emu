@@ -8,7 +8,6 @@
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_keycode.h>
 #include <SDL2/SDL_timer.h>
-#include <cstdint>
 
 // TODO: figure out how to move Opts to gb.hpp too
 Gameboy::Gameboy(Opts *opts_)
@@ -21,9 +20,6 @@ int Gameboy::gb_step() {
   int cpu_cycles{0};
   int int_cycles{0};
 
-  // interrupt handling
-  uint8_t old_if = mmu.read_byte(0xff0f);
-
   // cycles just executed
   cpu_cycles += cpu.cpu_step();
   // move ppu and timer ahead those many cycles
@@ -33,7 +29,7 @@ int Gameboy::gb_step() {
   }
 
   // the same old interrupt handling
-  int_cycles += cpu.check_interrupts(old_if);
+  int_cycles += cpu.check_interrupts();
   // move ppu and timer ahead those many more cycles
   for (int i = 0; i < int_cycles; i++) {
     ppu.ppu_step();

@@ -85,26 +85,15 @@ class IF_REG {
   uint8_t &ff0f_ref;
   bool getBit(int bit_no) const;
   void setBit(int bit_no);
-  void resetBit(int bit_no);
 
 public:
   IF_REG(uint8_t &ff0f);
 
-  bool CheckJoypad() const;
-  bool CheckLCD() const;
-  bool CheckSerial() const;
-  bool CheckTimer() const;
-  bool CheckVBLANK() const;
-  void ReqJoypad();
-  void ReqLCD();
-  void ReqSerial();
-  void ReqTimer();
-  void ReqVBLANK();
-  void ResetJoypad();
-  void ResetLCD();
-  void ResetSerial();
-  void ResetTimer();
-  void ResetVBLANK();
+  void reset_interrupt(int bit_no) noexcept;
+  void ReqJoypad() noexcept;
+  void ReqTimer() noexcept;
+  void ReqLCD() noexcept;
+  void ReqVBLANK() noexcept;
 };
 
 // 0xFFFF - IE: Interrupt Enable

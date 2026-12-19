@@ -64,38 +64,23 @@ void CPU::print_reg() {
   printf("ime: %d\n", reg.ime);
 }
 
-int CPU::check_interrupts(uint8_t of) {
-  IF_REG old_if{of};
-  if (reg.ime && mmu->read_byte(0xff0f) && mmu->read_byte(0xffff)) {
-    if (mmu->interrupt_enable.ReqVBLANK() &&
-        mmu->interrupt_flag.CheckVBLANK() &&
-        old_if.CheckVBLANK() == 0) { // VBLANK interrupt
+int CPU::check_interrupts() {
+  uint8_t pending = mmu->read_byte(0xFF0F) /* Interrupts that happened */ &
+                    mmu->read_byte(0xFFFF) /* Interrupts we care about */ &
+                    0x1F;
+
+  if (!reg.ime || !pending)
+    return 0;
+
+  for (auto bit{0}; bit < 5; bit++) {
+    if (pending & (1 << bit)) {
       reg.ime = false;
-      mmu->interrupt_flag.ResetVBLANK();
-      op.call_interrupt(0x40);
-      return INTERRUPT_TICKS;
-    } else if (mmu->interrupt_enable.ReqLCD() &&
-               mmu->interrupt_flag.CheckLCD() &&
-               old_if.CheckLCD() == 0) { // LCD/STAT interrupt
-      reg.ime = false;
-      mmu->interrupt_flag.ResetLCD();
-      op.call_interrupt(0x48);
-      return INTERRUPT_TICKS;
-    } else if (mmu->interrupt_enable.ReqTimer() &&
-               mmu->interrupt_flag.CheckTimer() &&
-               old_if.CheckTimer() == 0) { // Timer interrupt
-      reg.ime = false;
-      mmu->interrupt_flag.ResetTimer();
-      op.call_interrupt(0x50);
-      return INTERRUPT_TICKS;
-    } else if (mmu->interrupt_enable.ReqJoypad() &&
-               mmu->interrupt_flag.CheckJoypad()) { // JOYPAD interrupt
-      reg.ime = false;
-      mmu->interrupt_flag.ResetJoypad();
-      op.call_interrupt(0x60);
+      mmu->interrupt_flag.reset_interrupt(bit);
+      op.call_interrupt(0x40 + bit * 8);
       return INTERRUPT_TICKS;
     }
   }
+
   return 0;
 }
 

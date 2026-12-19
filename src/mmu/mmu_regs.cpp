@@ -70,28 +70,14 @@ IF_REG::IF_REG(uint8_t &ff0f) : ff0f_ref{ff0f} {}
 
 void IF_REG::setBit(int bit_no) { ff0f_ref |= (1 << bit_no); }
 bool IF_REG::getBit(int bit_no) const { return ff0f_ref & (1 << bit_no); }
-void IF_REG::resetBit(int bit_no) {
+void IF_REG::reset_interrupt(int bit_no) noexcept {
   uint8_t mask = ~(1 << bit_no);
   ff0f_ref = ff0f_ref & mask;
 }
-
-bool IF_REG::CheckJoypad() const { return getBit(4); }
-bool IF_REG::CheckSerial() const { return getBit(3); }
-bool IF_REG::CheckTimer() const { return getBit(2); }
-bool IF_REG::CheckLCD() const { return getBit(1); }
-bool IF_REG::CheckVBLANK() const { return getBit(0); }
-
-void IF_REG::ReqJoypad() { setBit(4); }
-void IF_REG::ReqSerial() { setBit(3); }
-void IF_REG::ReqTimer() { setBit(2); }
-void IF_REG::ReqLCD() { setBit(1); }
-void IF_REG::ReqVBLANK() { setBit(0); }
-
-void IF_REG::ResetJoypad() { resetBit(4); }
-void IF_REG::ResetSerial() { resetBit(3); }
-void IF_REG::ResetTimer() { resetBit(2); }
-void IF_REG::ResetLCD() { resetBit(1); }
-void IF_REG::ResetVBLANK() { resetBit(0); }
+void IF_REG::ReqJoypad() noexcept { setBit(4); }
+void IF_REG::ReqTimer() noexcept { setBit(2); }
+void IF_REG::ReqLCD() noexcept { setBit(1); }
+void IF_REG::ReqVBLANK() noexcept { setBit(0); }
 
 // IE
 IE_REG::IE_REG(uint8_t &ffff) : ffff_ref{ffff} {}

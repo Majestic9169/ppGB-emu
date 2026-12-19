@@ -44,7 +44,7 @@ private:
 public:
   CPU(Opts *cli, MMU *_mmu);
 
-  int check_interrupts(uint8_t old_if); // return T cycles
+  int check_interrupts(); // return T cycles
 
   // fetch-decode-execute cycle
   int cpu_step(); // return T cycles
