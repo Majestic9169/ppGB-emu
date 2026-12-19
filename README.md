@@ -199,7 +199,6 @@ The choice of ROM is irrelevant for the tests to function (i realise this is kin
 
 ## Further Plans
 
-- [ ] The Timer needs to be implemented
 - [ ] Memory Bank Controllers needs to be implemented to support larger games
 - [ ] Serial port functionality needs to be implemented
 - [ ] Add an SDL back buffer for screen updates
@@ -211,7 +210,6 @@ The choice of ROM is irrelevant for the tests to function (i realise this is kin
 ## Known Bugs
 
 - [ ] DMG-Acid2 Left mole is visible, this is because overlapping sprite priority on the same scanline is not handled
-- [ ] Timing Oddities and other cycle accuracy issues
 - [ ] joypad starts out with all keys pressed
 
 ---

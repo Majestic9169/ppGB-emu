@@ -39,6 +39,7 @@ private:
   std::vector<uint8_t> cb_ticks;
 
   void cb_cycle();
+  int branch_ticks() const;
 
 public:
   CPU(Opts *cli, MMU *_mmu);

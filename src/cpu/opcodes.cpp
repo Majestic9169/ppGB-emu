@@ -288,7 +288,7 @@ void Opcodes::cp(uint8_t val) {
 }
 // JR INSTRUCTIONS
 void Opcodes::jr(bool condition) {
-  // TODO: add cycles diff for taken/untaken whenever i add clock
+  branch_taken = condition;
   int8_t i8 = mmu->read_byte(reg->pc++);
   if (condition) {
     reg->pc = reg->pc + i8;
@@ -296,6 +296,7 @@ void Opcodes::jr(bool condition) {
 }
 // JP INSTRUCTIONS
 void Opcodes::jp(bool condition) {
+  branch_taken = condition;
   uint16_t val = read_word_from_pc();
   if (condition) {
     reg->pc = val;
@@ -313,9 +314,8 @@ void Opcodes::push(uint16_t val) {
   mmu->write_word(reg->sp, val);
 }
 // RET INSTRUCTIONS
-// TODO: implement diff cycles for taken/untaken
-// ret is diff from ret taken/not taken for some reason
 void Opcodes::ret(bool condition) {
+  branch_taken = condition;
   if (condition == true) {
     pop(reg->pc);
   }
@@ -326,6 +326,7 @@ void Opcodes::reti() {
 }
 // CALL INSTRUCTIONS
 void Opcodes::call(bool condition) {
+  branch_taken = condition;
   uint16_t addr = read_word_from_pc();
   if (condition) {
     push(reg->pc);

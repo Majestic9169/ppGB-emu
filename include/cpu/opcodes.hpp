@@ -94,8 +94,6 @@ private:
   void push(uint16_t val);
 
   // RET INSTRUCTIONS
-  // TODO: implement diff cycles for taken/untaken
-  // ret is diff from ret taken/not taken for some reason
   void ret(bool condition);
   void reti();
 
@@ -107,6 +105,9 @@ private:
 
 public:
   Opcodes(MMU *_mmu, Registers *_reg);
+
+  // whether the last jr/jp/call/ret branched, taken branches cost more cycles
+  bool branch_taken{false};
 
   void call_interrupt(uint8_t addr);
 

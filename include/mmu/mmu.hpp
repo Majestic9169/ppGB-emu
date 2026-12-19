@@ -13,6 +13,7 @@
 #include "mmu_regs.hpp"
 #include "palette.hpp"
 #include "tile.hpp"
+#include "timer.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <sys/types.h>
@@ -51,6 +52,12 @@ public:
   // IF
   IF_REG interrupt_flag{ROM[0xFF0F]};
   IE_REG interrupt_enable{ROM[0xFFFF]};
+
+  // ========= Timer ================
+
+  // DIV, TIMA, TMA, TAC
+  Timer timer{ROM[0xFF04], ROM[0xFF05], ROM[0xFF06], ROM[0xFF07],
+              interrupt_flag};
 
   // ========= PPU Access Shit ======
 

@@ -26,26 +26,23 @@ int Gameboy::gb_step() {
 
   // cycles just executed
   cpu_cycles += cpu.cpu_step();
-  // move ppu ahead those many cycles
-  for (int i = 0; i < cpu_cycles; i++)
+  // move ppu and timer ahead those many cycles
+  for (int i = 0; i < cpu_cycles; i++) {
     ppu.ppu_step();
-
-  // HACK: more timer bs over here
-  // THIS IS NOT CORRECT
-  if (mmu.read_byte(0xff05) + cpu_cycles > 0xFF) {
-    mmu.interrupt_flag.CheckTimer();
+    mmu.timer.tick();
   }
 
   // the same old interrupt handling
   int_cycles += cpu.check_interrupts(old_if);
-  // move ppu ahead those many more cycles
-  for (int i = 0; i < int_cycles; i++)
+  // move ppu and timer ahead those many more cycles
+  for (int i = 0; i < int_cycles; i++) {
     ppu.ppu_step();
+    mmu.timer.tick();
+  }
 
   if (cli_opts->debug_enabled()) {
     cpu.print_reg();
     ppu.print_debug();
-    // printf("JOYP: %02X\n", mmu.read_byte(0xff00));
   }
 
   return int_cycles + cpu_cycles;
@@ -107,11 +104,6 @@ void Gameboy::run() {
     if (!is_paused) {
       while (curr_cycles < CYCLES_PER_FRAME) {
         curr_cycles += gb_step();
-        // HACK: random bs timer updates
-        // this is NOT CORRECT in the slightest but will convince games
-        // like tetris and dr mario to run
-        mmu.write_byte(0xff04, curr_cycles ^ 0xc3);
-        mmu.write_byte(0xff05, curr_cycles + mmu.read_byte(0xff06));
       }
       curr_cycles -= CYCLES_PER_FRAME;
     }

@@ -11,28 +11,30 @@
 #include <cstdint>
 #include <cstdio>
 
-// NOTE: timer arrays stolen from the lovely Cinoop emulator by CTurt
-// https://github.com/CTurt/Cinoop/
+// T-cycles taken to dispatch an interrupt
+static constexpr int INTERRUPT_TICKS{20};
+
+// NOTE: t-cycles
 CPU::CPU(Opts *cli, MMU *_mmu)
     : cli_opts(cli), mmu(_mmu), reg{}, op{_mmu, &reg}, cb(_mmu, &reg),
       curr_pc{}, opcode{},
       op_ticks{
-          2, 6, 4, 4, 2, 2, 4, 4, 10, 4, 4, 4, 2, 2, 4, 4, // 0x0_
-          2, 6, 4, 4, 2, 2, 4, 4, 4,  4, 4, 4, 2, 2, 4, 4, // 0x1_
-          0, 6, 4, 4, 2, 2, 4, 2, 0,  4, 4, 4, 2, 2, 4, 2, // 0x2_
-          4, 6, 4, 4, 6, 6, 6, 2, 0,  4, 4, 4, 2, 2, 4, 2, // 0x3_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0x4_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0x5_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0x6_
-          4, 4, 4, 4, 4, 4, 2, 4, 2,  2, 2, 2, 2, 2, 4, 2, // 0x7_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0x8_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0x9_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0xa_
-          2, 2, 2, 2, 2, 2, 4, 2, 2,  2, 2, 2, 2, 2, 4, 2, // 0xb_
-          0, 6, 0, 6, 0, 8, 4, 8, 0,  2, 0, 0, 0, 6, 4, 8, // 0xc_
-          0, 6, 0, 0, 0, 8, 4, 8, 0,  8, 0, 0, 0, 0, 4, 8, // 0xd_
-          6, 6, 4, 0, 0, 8, 4, 8, 8,  2, 8, 0, 0, 0, 4, 8, // 0xe_
-          6, 6, 4, 2, 0, 8, 4, 8, 6,  4, 8, 2, 0, 0, 4, 8  // 0xf_
+          4,  12, 8,  8,  4,  4,  8,  4,  20, 8,  8,  8, 4,  4,  8, 4,  // 0x0_
+          4,  12, 8,  8,  4,  4,  8,  4,  12, 8,  8,  8, 4,  4,  8, 4,  // 0x1_
+          8,  12, 8,  8,  4,  4,  8,  4,  8,  8,  8,  8, 4,  4,  8, 4,  // 0x2_
+          8,  12, 8,  8,  12, 12, 12, 4,  8,  8,  8,  8, 4,  4,  8, 4,  // 0x3_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0x4_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0x5_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0x6_
+          8,  8,  8,  8,  8,  8,  4,  8,  4,  4,  4,  4, 4,  4,  8, 4,  // 0x7_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0x8_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0x9_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0xa_
+          4,  4,  4,  4,  4,  4,  8,  4,  4,  4,  4,  4, 4,  4,  8, 4,  // 0xb_
+          8,  12, 12, 16, 12, 16, 8,  16, 8,  16, 12, 0, 12, 24, 8, 16, // 0xc_
+          8,  12, 12, 0,  12, 16, 8,  16, 8,  16, 12, 0, 12, 0,  8, 16, // 0xd_
+          12, 12, 8,  0,  0,  16, 8,  16, 16, 4,  16, 0, 0,  0,  8, 16, // 0xe_
+          12, 12, 8,  4,  0,  16, 8,  16, 12, 8,  16, 4, 0,  0,  8, 16  // 0xf_
       },
       cb_ticks{
           8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0x0_
@@ -43,14 +45,14 @@ CPU::CPU(Opts *cli, MMU *_mmu)
           8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0x5_
           8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0x6_
           8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0x7_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0x8_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0x9_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0xa_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0xb_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0xc_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0xd_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8, // 0xe_
-          8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 8, 8, 8, 8, 12, 8  // 0xf_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0x8_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0x9_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0xa_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0xb_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0xc_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0xd_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8, // 0xe_
+          8, 8, 8, 8, 8, 8, 16, 8, 8, 8, 8, 8, 8, 8, 16, 8  // 0xf_
       } {};
 
 void CPU::print_reg() {
@@ -71,34 +73,60 @@ int CPU::check_interrupts(uint8_t of) {
       reg.ime = false;
       mmu->interrupt_flag.ResetVBLANK();
       op.call_interrupt(0x40);
-      return 12;
+      return INTERRUPT_TICKS;
     } else if (mmu->interrupt_enable.ReqLCD() &&
                mmu->interrupt_flag.CheckLCD() &&
                old_if.CheckLCD() == 0) { // LCD/STAT interrupt
       reg.ime = false;
       mmu->interrupt_flag.ResetLCD();
       op.call_interrupt(0x48);
-      return 12;
+      return INTERRUPT_TICKS;
     } else if (mmu->interrupt_enable.ReqTimer() &&
                mmu->interrupt_flag.CheckTimer() &&
                old_if.CheckTimer() == 0) { // Timer interrupt
       reg.ime = false;
       mmu->interrupt_flag.ResetTimer();
       op.call_interrupt(0x50);
-      return 12;
+      return INTERRUPT_TICKS;
     } else if (mmu->interrupt_enable.ReqJoypad() &&
                mmu->interrupt_flag.CheckJoypad()) { // JOYPAD interrupt
       reg.ime = false;
       mmu->interrupt_flag.ResetJoypad();
       op.call_interrupt(0x60);
-      return 12;
+      return INTERRUPT_TICKS;
     }
   }
   return 0;
 }
 
-// TODO: add cpu cycle clocks array and handle when opcodes clocks have 2-3
-// possible values
+int CPU::branch_ticks() const {
+  if (!op.branch_taken)
+    return 0;
+
+  switch (opcode) {
+  case 0x20:
+  case 0x28:
+  case 0x30:
+  case 0x38: // JR cc
+  case 0xc2:
+  case 0xca:
+  case 0xd2:
+  case 0xda: // JP cc
+    return 4;
+  case 0xc0:
+  case 0xc8:
+  case 0xd0:
+  case 0xd8: // RET cc
+  case 0xc4:
+  case 0xcc:
+  case 0xd4:
+  case 0xdc: // CALL cc
+    return 12;
+  default:
+    return 0;
+  }
+}
+
 int CPU::cpu_step() {
   curr_pc = reg.pc;
   opcode = mmu->read_byte(reg.pc++);
@@ -244,7 +272,7 @@ int CPU::cpu_step() {
   if ((opcode & 0xFF00) == 0xcb00)
     return cb_ticks[opcode & 0x00FF];
 
-  return op_ticks[opcode];
+  return op_ticks[opcode] + branch_ticks();
 }
 
 void CPU::cb_cycle() {

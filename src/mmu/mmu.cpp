@@ -59,6 +59,10 @@ MMU::MMU(Opts *opts_, bool is_test)
   }
 
   // init hardware registers
+  ROM[0xFF04] = 0xab; // DIV
+  ROM[0xFF05] = 0x00; // TIMA
+  ROM[0xFF06] = 0x00; // TMA
+  ROM[0xFF07] = 0xf8; // TAC
   ROM[0xFF0F] = 0xe1; // IF
   ROM[0xFF40] = 0x91; // LCDC
   ROM[0xFF41] = 0x85; // STAT
@@ -158,6 +162,12 @@ void MMU::write_byte(uint16_t addr, uint8_t val) {
 
   if (addr < 0x8000) // block writes to the ROM
     return;
+  if (addr == 0xFF04) { // writing anything to DIV resets it
+    timer.ResetDIV();
+    return;
+  }
+  if (addr == 0xFF07) // unused TAC bits always read as 1
+    val |= 0xF8;
   ROM[addr] = val;
   // TODO: fix DMA timing (takes 640 ticks)
   // games supposedly busy wait for it to end
