@@ -78,7 +78,7 @@ private:
   // return col index of tile to select in map
   uint8_t map_col_index() const {
     if (renderingWindow()) {
-      return (lx - mmu->wx() + 7) / 8;
+      return lx / 8;
     } else {
       return ((lx + mmu->scx()) / 8);
     }
@@ -102,12 +102,25 @@ public:
   uint8_t drop_pixels{0};
   uint8_t window_line{0};
 
-  bool renderingWindow() const {
-    bool in_window = mmu->ly() >= mmu->wy();
-    in_window = in_window && (mmu->wx() - 8 < lx);
-    in_window = in_window && mmu->lcdc.isWindowEnable();
-    return in_window;
+  // LY has matched WY at some point in this frame
+  bool wy_triggered{false};
+  // the window has started on the current scanline
+  bool window_active{false};
+  // sprite pixels that were already queued when the window started
+  std::queue<Pixel> sprite_carry{};
+
+  [[nodiscard]] bool renderingWindow() const noexcept {
+    return window_active && mmu->lcdc.isWindowEnable();
   }
+
+  // true when the next pixel to be drawn is the first one of the window
+  [[nodiscard]] bool windowStarts() const noexcept {
+    if (window_active || !wy_triggered || !mmu->lcdc.isWindowEnable())
+      return false;
+    // a window with WX < 7 starts off the left edge of the screen
+    return curr_lx == 0 ? mmu->wx() <= 7 : curr_lx + 7 == mmu->wx();
+  }
+  void start_window();
 
   void push_sprite(const Object &sprite);
 

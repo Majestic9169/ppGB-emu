@@ -75,14 +75,28 @@ void PPU::ppu_step() {
       }
       lx = 0;
       pixel_fifo.start_fifo();
+      if (ly == mmu->wy())
+        pixel_fifo.wy_triggered = true;
       ppu_state = MODE3_PIXEL_TRANSFER;
       mmu->stat.SetPPUMode(3);
     }
   } break;
   case MODE3_PIXEL_TRANSFER:
     pixel_fifo.fifo_step();
+    if (pixel_fifo.windowStarts()) {
+      pixel_fifo.start_window();
+      break;
+    }
     // don't pop if fifo has less than 8 pixels
     if (pixel_fifo.fifo.size() <= 8) {
+      break;
+    }
+
+    // scrolled off pixels, each dropped pixel takes one tick
+    // dropped before checking sprites so that sprites are only pushed once
+    if (pixel_fifo.drop_pixels) {
+      pixel_fifo.drop_pixels--;
+      pixel_fifo.fifo.pop();
       break;
     }
 
@@ -102,11 +116,12 @@ void PPU::ppu_step() {
       Pixel px = pixel_fifo.fifo.front();
       pixel_fifo.fifo.pop();
 
-      // scroll checking moved here
-      // each dropped pixel takes one tick
-      if (pixel_fifo.drop_pixels) {
-        pixel_fifo.drop_pixels--;
-        break;
+      // finish sprites that began before the window did
+      if (!pixel_fifo.sprite_carry.empty()) {
+        if (pixel_fifo.sprite_carry.front().layer == TILE::OBJECT &&
+            px.layer != TILE::OBJECT)
+          px = pixel_fifo.sprite_carry.front();
+        pixel_fifo.sprite_carry.pop();
       }
 
       SetPixel(MapColorToSDL(px.color, GetSurface()->format));
@@ -121,8 +136,8 @@ void PPU::ppu_step() {
   case MODE0_HBLANK:
     if (ticks >= (456 / DIV_FACTOR)) {
       ticks = 0;
-      // if in window increment window line
-      if (pixel_fifo.renderingWindow()) {
+      // only lines where the window was actually drawn advance its counter
+      if (pixel_fifo.window_active) {
         pixel_fifo.window_line++;
       }
       ly++;
@@ -147,6 +162,7 @@ void PPU::ppu_step() {
         mmu->stat.SetPPUMode(2);
         // reset window line counter
         pixel_fifo.window_line = 0;
+        pixel_fifo.wy_triggered = false;
         ppu_state = MODE2_OAM_SCAN;
       }
     }

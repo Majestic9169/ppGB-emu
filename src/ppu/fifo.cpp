@@ -25,16 +25,31 @@ void FIFO::start_fifo() {
   lx = 0;
   drop_pixels = mmu->scx() % 8;
   fifo_state = READ_TILE_ID;
+  window_active = false;
+  sprite_carry = {};
 }
 
-// clang-format off
+// throw away the queued background and restart fetching from the window's
+// first column, this is what lets the window start at any pixel
+void FIFO::start_window() {
+  window_active = true;
+  // sprites overlapping the window's edge still have to be drawn
+  sprite_carry = std::move(fifo);
+  fifo = {};
+  lx = 0;
+  ticks = 0;
+  drop_pixels = mmu->wx() < 7 ? 7 - mmu->wx() : 0;
+  fifo_state = READ_TILE_ID;
+}
+
 void FIFO::push_sprite(const Object &sprite) {
   // NOTE: the reason we do this bs is gb sprites of size 16 are locked to
   // having their top tile be the one with the 1 bit and the bottom one be
   // the onw with the 0 bit
   // anyway this helps pass the half mouth dmg-acid2 test
   uint8_t sprite_tile_id = (mmu->lcdc.ObjSize() == 16)
-                               ? ((sprite.GetTileIndex() & 0xFE) | (tile_row_index(sprite) >= 8 ? 1 : 0))
+                               ? ((sprite.GetTileIndex() & 0xFE) |
+                                  (tile_row_index(sprite) >= 8 ? 1 : 0))
                                : sprite.GetTileIndex();
   uint8_t sprite_row_id = tile_row_index(sprite) % 8;
   uint8_t lo = mmu->GetTileFromIndex(sprite_tile_id, TILE::OBJECT)
@@ -72,7 +87,6 @@ void FIFO::push_sprite(const Object &sprite) {
     bg_fifo.pop();
   }
 }
-// clang-format on
 
 void FIFO::fifo_step() {
   ticks++;
