@@ -321,7 +321,7 @@ void Opcodes::ret(bool condition) {
   }
 }
 void Opcodes::reti() {
-  opcode_fb();
+  reg->ime = true;
   ret(true);
 }
 // CALL INSTRUCTIONS
@@ -583,9 +583,8 @@ void Opcodes::opcode_74() { mmu->write_byte(reg->hl, reg->h); };
 // LD (HL), L
 void Opcodes::opcode_75() { mmu->write_byte(reg->hl, reg->l); };
 // HALT
-// TODO: implement halt properly once IME etc are added
-// will probably need a new instruction
-void Opcodes::opcode_76() { reg->stopped = true; };
+// TODO: halt bug (HALT with ime off and an interrupt already pending)
+void Opcodes::opcode_76() { reg->halted = true; };
 // LD (HL), A
 void Opcodes::opcode_77() { mmu->write_byte(reg->hl, reg->a); };
 // LD A, B
@@ -825,7 +824,10 @@ void Opcodes::opcode_f1() { pop(reg->af); };
 // LD A, (FF00+C)
 void Opcodes::opcode_f2() { ldh_a_u8(reg->c); };
 // DI
-void Opcodes::opcode_f3() { reg->ime = false; };
+void Opcodes::opcode_f3() {
+  reg->ime = false;
+  reg->ime_scheduled = false;
+};
 void Opcodes::opcode_f4() { unimplemented(); };
 // PUSH AF
 void Opcodes::opcode_f5() { push(reg->af); };
@@ -840,8 +842,7 @@ void Opcodes::opcode_f9() { reg->sp = reg->hl; };
 // LD A, (u16)
 void Opcodes::opcode_fa() { reg->a = mmu->read_byte(read_word_from_pc()); };
 // EI
-// TODO: implemente EI with the 1 instruction delay
-void Opcodes::opcode_fb() { reg->ime = true; };
+void Opcodes::opcode_fb() { reg->ime_scheduled = true; };
 void Opcodes::opcode_fc() { unimplemented(); };
 void Opcodes::opcode_fd() { unimplemented(); };
 // CP A, u8

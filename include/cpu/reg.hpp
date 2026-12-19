@@ -69,6 +69,8 @@ public:
   uint16_t sp{0};
   uint16_t pc{0};
   bool ime{false};
+  bool ime_scheduled{false}; // EI enables ime one instruction late
+  bool halted{false};        // sleeping until an interrupt is pending
   bool stopped = false;
 
   // HACK: for setting and getting f directly

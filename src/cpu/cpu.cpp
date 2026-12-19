@@ -13,6 +13,8 @@
 
 // T-cycles taken to dispatch an interrupt
 static constexpr int INTERRUPT_TICKS{20};
+// T-cycles that pass per step while halted
+static constexpr int HALT_TICKS{4};
 
 // NOTE: t-cycles
 CPU::CPU(Opts *cli, MMU *_mmu)
@@ -69,6 +71,10 @@ int CPU::check_interrupts() {
                     mmu->read_byte(0xFFFF) /* Interrupts we care about */ &
                     0x1F;
 
+  // wakes up even if ime is off, the cpu just carries on after the HALT
+  if (pending)
+    reg.halted = false;
+
   if (!reg.ime || !pending)
     return 0;
 
@@ -113,6 +119,14 @@ int CPU::branch_ticks() const {
 }
 
 int CPU::cpu_step() {
+  if (reg.halted)
+    return HALT_TICKS;
+
+  if (reg.ime_scheduled) {
+    reg.ime_scheduled = false;
+    reg.ime = true;
+  }
+
   curr_pc = reg.pc;
   opcode = mmu->read_byte(reg.pc++);
 
